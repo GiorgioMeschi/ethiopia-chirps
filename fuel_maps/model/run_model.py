@@ -8,7 +8,7 @@
 
 
 from annual_wildfire_susceptibility.susceptibility import Susceptibility
-from risico_operational.settings import TILES_DIR, DATAPATH
+from settings import TILES_DIR, DATAPATH, VS
 
 import os
 import multiprocessing
@@ -28,22 +28,20 @@ os.environ["PROJ_DATA"] = pyproj_path
 
 #%% inputs
 
-VS = 'v1'
 CONFIG = {     
     "batches" : 1, 
-    "nb_codes_list" : [0, 111, 112, 121, 122, 123,124, 131, 132, 133, 141, 142, 411, 412, 421, 422, 423, 511, 512, 521, 522, 523, 999, 255],
-    "list_features_to_remove" : [],
+    "nb_codes_list" :[11, 13, 15, 16, 17],
+    "list_features_to_remove" : ["veg_0"], # lat lon removed after
     "convert_to_month" : 1, # we turn on here here the month setting 
-    "aggr_seasonal": 0, # put 1 if seasonal analysis, same as month but 1 is summer and 2 is winter, the aggr in fires will change accordingly.
-    # from here not needed. 
-    "wildfire_years" : [],
-    "nordic_countries" : {}, 
-    "save_dataset" : 0,
-    "reduce_fire_points" : 10,
+    "aggr_seasonal": 0, # we turn off the seasonal analysis.
+    "wildfire_years" : [2019, 2020, 2021, 2022, 2023, 2024], 
+    "nordic_countries" : {}, # nothing to exclude
+    "save_dataset" : 0, # no intermediate df to save
+    "reduce_fire_points" : 25, #sampling of fires
     "gridsearch" : 0,
-    "ntree" : 750,
+    "ntree" : 100,
     "max_depth" : 15,
-    "drop_neg_and_na_annual": 0, # we dont process no data
+    "drop_neg_and_na_annual": 0, # we dont process negative values, they are present in the spi
     "name_col_y_fires" : "date",
     "make_CV" : 0,
     "make_plots" : 0, 
@@ -58,11 +56,12 @@ CONFIG = {
     "email_pwd" : "" 
 }  
 
+
 # define if 'historical' of 'operational'
 RUN = 'operational'
 
 WORKING_DIR = f'{TILES_DIR}/susceptibility/{VS}'
-MODEL_PATH = f'{DATAPATH}/model/{VS}/RF_bil_100t_15d_50samples.sav'
+MODEL_PATH = f'{DATAPATH}/model/{VS}/RF_bil_100t_15d_25samples.sav'
 X_PATH = f"{DATAPATH}/model/{VS}/X_no_coords_clip.csv"
 
 if not os.path.exists(X_PATH):
@@ -126,18 +125,17 @@ def memory_watch_psutil_v2(func, interval=1):
 @memory_watch_psutil_v2
 def compute_month_susceptibility(tile, year, month):
 
-    monthly_variable_names = [ 'SPI_1m', 'SPI_3m', 'SPI_6m',
-                                'SPEI_1m', 'SPEI_3m', 'SPEI_6m',
+    monthly_variable_names = [ 'spi_1m', 'spi_3m', 'spi_6m',
                                 ]
     
     climate_foldername = 'climate_1m_shift' if RUN == 'historical' else 'climate' # climate_1m_shift to historical run, climate for operational run
-    monthly_files = {f'{year}_{month}': {tiffile : f'{TILES_DIR}/{tile}/{climate_foldername}/{year}_{month}/{tiffile}_bilinear_epsg32632.tif'
+    monthly_files = {f'{year}_{month}': {tiffile : f'{TILES_DIR}/{tile}/{climate_foldername}/{year}_{month}/{tiffile}_bilinear_epsg20137.tif'
                         for tiffile in monthly_variable_names}
                             }                         
 
-    dem_path = f"{TILES_DIR}/{tile}/dem/dem_100m_32632.tif"
-    veg_path = f"{TILES_DIR}/{tile}/veg/veg_100m_32632.tif"
-    optional_input_dict = {}
+    dem_path = f"{TILES_DIR}/{tile}/dem/dem_500m_20137.tif"
+    veg_path = f"{TILES_DIR}/{tile}/veg/veg_500m_20137.tif"
+    optional_input_dict = {'natural_reg': [f"{TILES_DIR}/{tile}/veg/nat_reg_500m_20137.tif", True]}
 
     working_directory = f'{DATAPATH}/ML/{tile}/susceptibility/{VS}/{year}_{month}'
     # output_like = f'{working_directory}/susceptibility/annual_maps/Annual_susc_{year}_{month}.tif'
@@ -222,6 +220,7 @@ def compute_susceptibility(years, months):
 
     tiles = os.listdir(TILES_DIR)
     tiles = [tile for tile in tiles if os.path.isdir(os.path.join(TILES_DIR, tile))]
+    # tiles = [tile for tile in tiles if tile in ['tile_3', 'tile_7']]
 
     task_queue = multiprocessing.Queue()
     for year in years:
@@ -235,7 +234,7 @@ def compute_susceptibility(years, months):
 
 
 if RUN == 'historical':
-    years = list(range(2011, 2025))
+    years = list(range(2019, 2025))
     months = list(range(1, 13))
 
     if __name__ == "__main__":

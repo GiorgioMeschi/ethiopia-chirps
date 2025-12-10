@@ -1,6 +1,6 @@
 
 from geospatial_tools import geotools as geotools
-from home import DATAPATH, VS
+from settings import DATAPATH, VS
 import geopandas as gpd
 import pandas as pd
 import rasterio as rio
@@ -11,14 +11,14 @@ gtras = geotools.Raster()
 
 
 
-firepath = f'{DATAPATH}/raw/burned_area/incendi_dpc_2007_2023_sardegna_32632.shp'
-crs = 'EPSG:32632'
-fires_col = 'date_iso'
+firepath = f'{DATAPATH}/raw/burned_area/fires_copernicus_1km_20137.shp'
+crs = 'EPSG:20137'
+fires_col = 'date'
 
 f = gpd.read_file(firepath).to_crs(crs)
 f[fires_col] = pd.to_datetime(f[fires_col])
 
-years = list(range(2011, 2024))
+years = list(range(2019, 2025))
 months = list(range(1, 13)) # all months 
 
 # loop over the years
@@ -34,7 +34,7 @@ for year in years:
 
         annualfire = f[(f[fires_col].dt.year == year)]
         monthlyfire = annualfire[(annualfire[fires_col].dt.month == month)] 
-        susc_path = f'{DATAPATH}/susceptibility/{VS}/susc_merged/susc_{year}_{month}_reproj_smoothed.tif'
+        susc_path = f'{DATAPATH}/susceptibility/{VS}/susc_classified/susc_{year}_{month}.tif'
         susc_class = rio.open(susc_path).read(1)
 
         if len(monthlyfire):

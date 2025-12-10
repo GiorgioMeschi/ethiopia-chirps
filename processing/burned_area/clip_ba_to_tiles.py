@@ -6,13 +6,13 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import os
 import pandas as pd
-from home import DATAPATH, DATAPATH
+from settings import DATAPATH, DATAPATH
 
 #%%
 
-ba_file = f'{DATAPATH}/raw/burned_area/incendi_dpc_2007_2023_sardegna_32632.shp'
-tiles_file = f'{DATAPATH}/aoi/grid_wgs_clean.geojsonl.json'
-working_crs = 'EPSG:32632' 
+ba_file = f'{DATAPATH}/raw/burned_area/fires_copernicus_1km_20137.shp'
+tiles_file = f'{DATAPATH}/aoi/grid_clean.geojsonl.json'
+working_crs = 'EPSG:20137' 
 out_folder = f'{DATAPATH}/ML'
 
 # clip dem per tile 
@@ -28,10 +28,11 @@ for i, tile in tiles.iterrows():
     #clip areas 
     ba_tile = gpd.clip(ba, tile['geometry'])
     # remove fires under 5 ha
-    ba_tile = ba_tile[ba_tile['area_ha'] > 5] # use the ha aready computed with precise crs
+    ba_tile['area_ha'] = ba_tile['geometry'].area / 10000
+    ba_tile = ba_tile[ba_tile['area_ha'] > 5] 
     # save clipped raster   
     outpath = f'{out_folder}/tile_{tile["id_sorted"]}/fires'
-    out_file = f'{outpath}/fires_2007_2023_epsg32632.shp'
+    out_file = f'{outpath}/fires_2019_2024.shp'
     os.makedirs(outpath, exist_ok=True)
     ba_tile.to_file(out_file, driver='ESRI Shapefile')
     if i == 0 or i == 1 or i == 2:
@@ -48,7 +49,7 @@ for i, tile in tiles.iterrows():
 tiles = f'{DATAPATH}/ML'
 
 for tile in os.listdir(tiles):
-    tile_path = f'{DATAPATH}/ML/{tile}/fires/fires_2007_2023_epsg32632.shp'
+    tile_path = f'{DATAPATH}/ML/{tile}/fires/fires_2019_2024.shp'
     if os.path.exists(tile_path):
         ba_tile = gpd.read_file(tile_path)
         if ba_tile.empty:
@@ -57,6 +58,8 @@ for tile in os.listdir(tiles):
             print(f'Tile {tile} has {len(ba_tile)} fires')
     else:
         print(f'Tile {tile} does not have a fires file')
+
+# all the tiles have at least 1 fire.. but I will delete 7 and 3
 
 
 # %%

@@ -6,9 +6,9 @@ enumerate tiles by id_sorted from top left to bottom right
 
 import geopandas as gpd
 import matplotlib.pyplot as plt
-from home import HOME, DATAPATH
+from settings import HOME, DATAPATH
 
-tiles_file = f'{DATAPATH}/aoi/grid.geojsonl.json'
+tiles_file = f'{DATAPATH}/aoi/aoi.geojsonl.json'
 
 # open tiles
 tiles = gpd.read_file(tiles_file, driver='GeoJSONSeq')
@@ -24,21 +24,21 @@ for idx, row in tiles.iterrows():
     plt.text(centroid.x, centroid.y, str(row['id_sorted']), fontsize=8, ha='center', va='center', color='black')
 
 #save tiles
-out = tiles_file.replace('.geojsonl.json', '_clean.geojsonl.json')
+out = tiles_file.replace('aoi.geojsonl.json', 'grid_clean.geojsonl.json')
 tiles.to_file(out, driver='GeoJSONSeq')
 
 
 #%% plot tile with boundaries
 
 tiles_f = f'{DATAPATH}/aoi/grid_clean.geojsonl.json'
-boud_f = f'{DATAPATH}/aoi/calabria.geojsonl.json'
+boud_f = f'{DATAPATH}/aoi/ethiopia.geojsonl.json'
 
 tiles = gpd.read_file(tiles_f, driver='GeoJSONSeq')
 bouds = gpd.read_file(boud_f, driver='GeoJSONSeq')
 
 # to 3857
-tiles = tiles.to_crs(epsg=3857)
-bouds = bouds.to_crs(epsg=3857)
+# tiles = tiles.to_crs(epsg=3857)
+# bouds = bouds.to_crs(epsg=3857)
 
 fig, ax = plt.subplots(figsize=(10, 10), dpi = 300)
 

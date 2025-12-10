@@ -10,22 +10,16 @@ import geopandas as gpd
 import pandas as pd
 import multiprocessing as mp
 from rasterio.mask import mask as riomask
-from home import DATAPATH, VS
+from settings import DATAPATH, VS
 
 #%% create tif file of vegetation
 
-# in_files = [f'{DATAPATH}/raw/vegetation/v2_4models/1/veg_ft1.tif',
-#             f'{DATAPATH}/raw/vegetation/v2_4models/2/veg_ft2.tif',
-#             f'{DATAPATH}/raw/vegetation/v2_4models/3/veg_ft3.tif',
-#             f'{DATAPATH}/raw/vegetation/v2_4models/4/veg_ft4.tif',]
-
-# for in_file, cl in zip(in_files, [1,2,3,4]):
 #extract the codes used in ML
-in_file = f'{DATAPATH}/raw/vegetation/{VS}/veg_no_ft1.tif'
-reference_file = f'{DATAPATH}/raw/dem/dem_ispra_100m_32632_v2.tif'
-tiles_file = f'{DATAPATH}/aoi/grid_wgs_clean.geojsonl.json'
+in_file = f'{DATAPATH}/raw/vegetation/global_lc_sadc_etiopia_500m.tif'
+reference_file = f'{DATAPATH}/raw/dem/dem_500m_20137.tif'
+tiles_file = f'{DATAPATH}/aoi/grid_clean.geojsonl.json'
 out_folder = f'{DATAPATH}/ML'
-crs = 'EPSG:32632'
+crs = 'EPSG:20137'
 
 # clip veg per tile 
 with rio.open(in_file) as veg:
@@ -41,7 +35,7 @@ with rio.open(in_file) as veg:
         # save clipped dem
         path = f'{out_folder}/tile_{tile["id_sorted"]}/veg'
         os.makedirs(path, exist_ok=True)
-        veg_file = f'{path}/veg_noFT1_100m_32632.tif'
+        veg_file = f'{path}/veg_500m_20137.tif'
         meta_updated = veg.meta.copy()
         meta_updated.update({
             'transform': transform,
@@ -59,7 +53,7 @@ with rio.open(in_file) as veg:
 
 #%% view one tile veg
 
-veg_file = f'{DATAPATH}/ML/tile_1/veg/veg_noFT1_100m_32632.tif'
+veg_file = f'{DATAPATH}/ML/tile_1/veg/veg_500m_20137.tif'
 gt.Raster().plot_raster(rio.open(veg_file))
 
 #%%

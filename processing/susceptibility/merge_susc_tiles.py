@@ -4,33 +4,18 @@ from geospatial_tools import geotools as gt
 import numpy as np
 import rasterio as rio
 
-from home import TILES_DIR, DATAPATH, VS
+from settings import TILES_DIR, DATAPATH, VS
 
 tiles = os.listdir(TILES_DIR)
 tiles = [tile for tile in tiles if os.path.isdir(os.path.join(TILES_DIR, tile))]
 
-years = [2011] #list(range(2011, 2025))
-months = [1] # list(range(1, 13))
-
-# check existance
-# for tile in tiles:
-#     for year in years:
-#         for month in months:
-#             filepath = f"{TILES_DIR}/{tile}/susceptibility/annual_maps/Annual_susc_{year}_{month}.tif"
-            
-#             # check existance
-#             if not os.path.exists(filepath):
-#                 print(f"Missing: {filepath}")
-#                 continue
+years = list(range(2019, 2025))
+months = list(range(1, 13))
 
 ras = gt.Raster()
 
 from rasterio.windows import Window
-
-# for CL in [1,2,3,4]:
-#     print(CL)
-#     print()
-
+import scipy.ndimage as ndimage
 
 def remove_borders(tile, year, month):
 
@@ -39,8 +24,9 @@ def remove_borders(tile, year, month):
         width = src.width
         height = src.height
 
-        # Define window to read, removing 10 pixels from each edge
-        window = Window(30, 30, width - 60, height - 60)
+        # removing pixels per side: 8 for x and y, so 16 in total to subtract to width and height
+        removing = 8
+        window = Window(removing, removing, width - (removing*2), height - (removing*2) )
 
         # Read the data within the window
         data = src.read(1, window=window)
@@ -72,33 +58,39 @@ def merge_susc_tiles(year, month):
 
         # fix nan data (nan to -1)
         with rio.open(out) as src:
-            arr = src.read(1)
-            arr[np.isnan(arr)] = -1
+            arr = src.read(1).astype(float)
+            arr[np.isnan(arr)] = np.nan
+            arr[arr == -1] = np.nan
             out_meta = src.meta.copy()
             out_meta.update({
                 'compress': 'lzw',
                 'tiled': True,
                 'blockxsize': 256,
                 'blockysize': 256,
+                'nodata': -1
             })
-            with rio.open(out, 'w', **out_meta) as dst:
-                dst.write(arr, 1)
+            arr_smooth = ndimage.generic_filter(arr, np.nanmean, size=3, mode='nearest')
+            arr_smooth[np.isnan(arr_smooth)] = -1
+            with rio.open(outfile, 'w', **out_meta) as dst:
+                dst.write(arr_smooth, 1)
 
 
         # with rio.open(outfile) as src:
         #     ras.plot_raster(src)
     else:
-        pass
+        # pass
         # remove
-        # os.remove(outfile)
+        os.remove(outfile)
+
 
 import multiprocessing as mp
 tiles = os.listdir(TILES_DIR)
-# with mp.Pool(25) as pool:
-#     pool.starmap(remove_borders, [(tile, year, month) for tile in tiles for year in years for month in months])
+with mp.Pool(25) as pool:
+    pool.starmap(remove_borders, [(tile, year, month) for tile in tiles for year in years for month in months])
 
 with mp.Pool(25) as pool:
     pool.starmap(merge_susc_tiles, [(year, month) for year in years for month in months])
+
 
 #%%  
 

@@ -10,13 +10,13 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 from rasterio.mask import mask as riomask
 import os
-from home import DATAPATH
+from settings import DATAPATH
 
 #%%
 raster = gt.Raster()
-dem_file = f'{DATAPATH}/raw/dem/dem_ispra_100m_32632_v2.tif'
-tiles_file = f'{DATAPATH}/aoi/grid_wgs_clean.geojsonl.json'
-working_crs = 'EPSG:32632' #pseudo mercator (metric) - same as input dem (dem.crs)
+dem_file = f'{DATAPATH}/raw/dem/dem_500m_20137.tif'
+tiles_file = f'{DATAPATH}/aoi/grid_clean.geojsonl.json'
+working_crs = 'EPSG:20137' #pseudo mercator (metric) - same as input dem (dem.crs)
 out_folder = f'{DATAPATH}/ML'
 
 # clip dem per tile 
@@ -35,7 +35,7 @@ with rio.open(dem_file) as dem:
         # save clipped dem
         path = f'{out_folder}/tile_{tile["id_sorted"]}/dem'
         os.makedirs(path, exist_ok=True)
-        dem_file = f'{path}/dem_20m_3857.tif'
+        dem_file = f'{path}/dem_500m_20137.tif'
         meta_updated = dem.meta.copy()
         meta_updated.update({
             'transform': transform,
@@ -52,7 +52,7 @@ with rio.open(dem_file) as dem:
         
 #%% open a dem tile
 
-dem_file = f'{DATAPATH}/ML/tile_1/dem/dem_20m_3857.tif'
+dem_file = f'{DATAPATH}/ML/tile_1/dem/dem_500m_20137.tif'
 gt.Raster().plot_raster(rio.open(dem_file))
 
 #%%

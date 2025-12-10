@@ -1,4 +1,5 @@
-HOME = '/home/fremen/workspaces/GM/projects/ethiopia2025'
-DATAPATH = '/home/fremen/workspaces/GM/projects/ethiopia2025/data'
+HOME = '/home/sadc/share/project/ethiopia'
+DATAPATH = f'{HOME}/data'
 TILES_DIR = f'{DATAPATH}/ML'
+SPI_DATA = f'{DATAPATH}/drought/spi'
 VS = 'v1'

@@ -8,19 +8,19 @@ import matplotlib.pyplot as plt
 import os
 import sys 
 
-try: # for running in terminal
-    f = os.path.dirname( 
-                    os.path.dirname(os.path.abspath(__file__))
-                    )
+# try: # for running in terminal
+#     f = os.path.dirname( 
+#                     os.path.dirname(os.path.abspath(__file__))
+#                     )
                 
-    sys.path.append(f)
-    os.chdir(f)
-except:
-    pass
+#     sys.path.append(f)
+#     os.chdir(f)
+# except:
+#     pass
 
 
 from annual_wildfire_susceptibility.partial_plots.partial_plots import PartialPlotByGiorgio
-from risico_operational.settings import DATAPATH
+from settings import DATAPATH
 
 # import json
 # trhesolds = json.load(open(f'{BASEP}/susc_thresholds.json'))
@@ -31,7 +31,7 @@ from risico_operational.settings import DATAPATH
 working_dir = f'{DATAPATH}/model/v1'
 
 
-model_file = f'{working_dir}/RF_bil_100t_15d_15samples.sav'
+model_file = f'{working_dir}/RF_bil_100t_15d_25samples.sav'
 ml_dataset_file =  f'{working_dir}/X_train.npy'
 
 features = pd.read_csv(f'{working_dir}/X_merged_no_coords.csv', index_col=0).columns
@@ -41,14 +41,12 @@ training_df = pd.DataFrame(training_npy, columns = features)
 
 # get valeus
 pp = PartialPlotByGiorgio(working_dir)
-monthly_variable_names = [ 'SPI_1m', 'SPI_3m', 'SPI_6m',
-                            'SPEI_1m', 'SPEI_3m', 'SPEI_6m',
-                            'P_1m', 'P_3m', 'P_6m',
-                            'Tanomaly_1m', 'Tanomaly_3m', 'Tanomaly_6m',
-                            'T_1m', 'T_3m', 'T_6m',            
+monthly_variable_names = [ 
+    # 'spi_1m', 'spi_3m', 'spi_6m',
+                            
                             ]
     
-feature_l = [f'{i}_m' for i in monthly_variable_names] + ['dem', 'perc_13', 'perc_14']
+feature_l = [f'{i}_m' for i in monthly_variable_names] + ['natural_reg_6'] # , 'natural_reg_4', 'dem']
 
 for feature in feature_l:
     print(f'doing {feature}')
